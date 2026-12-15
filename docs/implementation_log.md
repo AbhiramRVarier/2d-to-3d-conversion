@@ -36,6 +36,15 @@
 - A configurable seed makes the generated sequence reproducible.
 - Stage 4 stops at XYZ initialization; projection onto image feature maps is a later module.
 
+## Stage 5 — Point Cloud Encoder / Feature Fusion
+- Status: implementation and tests added; awaiting local verification.
+- Files: models/point_cloud_encoder.py, tests/test_point_cloud_encoder.py.
+- Implements camera projection, multiscale bilinear local feature sampling, 2D-to-3D AdaIN, local/global concatenation, and sequential point-feature embedding at widths 64, 128, 256, 512.
+- The optional U-Net mask prediction branch is excluded.
+- FC topology, feature-grid alignment, padding, and AdaIN epsilon are implementation assumptions documented in architecture.md and reproduction_gaps.md.
+- Implementation commit: cf2e8f26c273f189bca381d5298888be9f6b6884.
+- Test commit: 97a478df9859b928cfde88bbe3591ec25970a88b.
+
 ## Approval gates
 Each stage should be reviewed and locally tested before it is treated as frozen.
 
