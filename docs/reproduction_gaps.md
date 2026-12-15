@@ -27,5 +27,14 @@
 - This implementation samples projected image coordinates uniformly, samples positive depth uniformly from a configurable interval (default [1,2]), and unprojects with a pinhole camera model. Without supplied intrinsics, it assumes fx=fy=max(H,W) and a centered principal point.
 - These are engineering assumptions, not paper-confirmed settings. Replace them when the authors' actual fixed intrinsics and initialization procedure are identified.
 
+## Stage 5
+- Section III-B, Fig. 2(b), and Eqs. (1)-(3) establish local point-specific feature sampling by camera projection and bilinear interpolation, global 2D-to-3D AdaIN, concatenation, and sequential FC feature embedding across four scales.
+- The paper does not provide complete FC layer widths/depths, initial XYZ-to-feature projection details, feature-grid coordinate alignment convention, out-of-bounds sampling behavior, AdaIN epsilon, or the exact camera matrix in the inspected section.
+- Project choices: two-layer XYZ projection to 64 dimensions; Linear-ReLU projection and Linear-ReLU-Linear-ReLU fusion MLPs; half-pixel image-to-feature coordinate scaling; grid_sample bilinear interpolation with zero padding and align_corners=True; population standard deviation and epsilon 1e-5.
+- The fallback camera matrix matches Stage 4's existing assumption; it is not paper-specified.
+- The optional U-Net segmentation-mask prediction branch is not part of this first encoder implementation. It can be added separately if mask-supervised experiments are in scope.
+- Point-cloud feature output channel sizes follow the four image feature widths: [64,128,256,512], matching the paper's coarse-to-fine order. FC layer design is an implementation assumption.
+- All assumptions should be revisited if an authoritative 2024 author configuration/source is identified.
+
 ## Not implemented
-Point projection into feature maps, point-specific feature extraction, point-cloud encoder, feature fusion, AdaIN, embedding modules, MLP, graph deformation, decoder, and training remain out of scope.
+GraphX deformation, point-cloud upsampling, optional U-Net mask prediction, final reconstruction, and training remain out of scope.
