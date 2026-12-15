@@ -32,3 +32,14 @@
 - Stage 1 approval is required before treating it as frozen.
 - Stage 2 approval is required before treating it as frozen.
 - Stage 3 approval is required before Stage 4 or any integration with later modules begins.
+
+
+## Local pipeline viewer
+- Status: UI implementation added; awaiting local execution and verification.
+- Files: `app.py`, `docs/app_guide.md`, `tests/test_app_helpers.py`.
+- Interface: Gradio app displays Stage 1 original RGB image and validation metadata, Stage 2 preprocessed preview and tensor metadata, and Stage 3 feature maps from Blocks 3–6.
+- Each feature-map panel has an independent channel selector. Display normalization is for visualization only; statistics are calculated from the original feature tensor.
+- The app uses the existing model interfaces and does not alter research modules.
+- The encoder uses random initialization; no trained checkpoint or training loop is included. This limitation is shown in the UI.
+- Runtime: CPU by default; no GPU required.
+- Verification status: not yet executed in the user's local environment or CI.
