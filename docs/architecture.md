@@ -1,4 +1,4 @@
-# Architecture — Stages 1 and 2
+# Architecture — Stages 1–3
 
 ## Stage 1: RGB input
 Stage 1 accepts and validates a source RGB image. It performs no resizing, normalization, channel reordering, or tensor conversion.
@@ -28,5 +28,34 @@ Default operations, in order:
 
 Default output: CPU torch.float32 tensor shaped [1, 3, 224, 224], RGB channel order, values in [-1, 1]. The requested size is configurable as a positive integer or (height, width) pair. Direct resize does not preserve aspect ratio; non-square images are geometrically resized to the target dimensions.
 
+## Stage 3: multiscale image encoder
+Interface:
+- ImageEncoder().forward(image_batch) -> (block3, block4, block5, block6)
+- encode_image(image_batch) -> same tuple, using a freshly initialized encoder.
+
+Input contract: float32 NCHW RGB tensor, normally the Stage 2 output. The encoder accepts batches and spatial sizes of at least 32 x 32.
+
+Paper-confirmed architecture (Nguyen et al., 2024, Section III-A, Figure 2):
+- Six VGG-like blocks.
+- Output channel widths: 16, 32, 64, 128, 256, 512.
+- All convolution kernels are 3 x 3.
+- Feature maps from the third block onward are retained for later feature fusion.
+- The paper describes feature-map decimation beginning at the second block; its prose does not fully specify each layer's stride/pooling operation.
+
+Explicit reference-guided project choices, not fully specified by the paper:
+- Convolutions per block: 2, 3, 3, 3, 3, 4.
+- Each convolution is followed by BatchNorm2d and ReLU.
+- The first convolution of blocks 2–6 uses stride 2; all other convolutions use stride 1.
+- No max-pooling is used.
+- Convolution weights use Kaiming normal initialization; BatchNorm scales/biases initialize to 1/0.
+
+With the default 224 x 224 Stage 2 input, the retained native-resolution features are:
+- block 3: [B, 64, 56, 56]
+- block 4: [B, 128, 28, 28]
+- block 5: [B, 256, 14, 14]
+- block 6: [B, 512, 7, 7]
+
+The encoder returns these four tensors as an ordered tuple. It does not resize or concatenate them and does not implement point-cloud processing or feature fusion.
+
 ## Stage boundaries
-Stage 2 ends at the normalized batched image tensor. It does not implement any encoder layers or Stage 3 feature extraction. Stage 3 remains blocked pending explicit approval of Stage 2.
+Stage 3 ends at the four native-resolution image feature maps. Point-cloud input/encoding, projection, feature fusion, AdaIN, embeddings, and all later modules remain out of scope.
