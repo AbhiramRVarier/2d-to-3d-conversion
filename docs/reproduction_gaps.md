@@ -13,5 +13,12 @@
 - The pipeline uses direct fixed-size resize; aspect ratio is not preserved. This matches the fixed [224,224] reference transform but may geometrically distort non-square source images.
 - The paper/source evidence reviewed so far does not fully establish the complete preprocessing used for every experiment. Revisit if the authors' exact training configuration or official implementation becomes available.
 
+## Stage 3
+- The 2024 paper confirms six blocks, channel widths [16,32,64,128,256,512], 3 x 3 convolution kernels, and retention of feature maps from block 3 onward.
+- The paper text does not fully specify convolution counts per block, activation, normalization, or the exact downsampling operator/stride for every block.
+- The implementation adopts the inspected historical PCDNet VGGNet layout as reference guidance: [2,3,3,3,3,4] convolutions per block, BatchNorm2d, ReLU, and stride 2 in the first convolution of blocks 2–6. Unlike that historical code, this implementation uses 3 x 3 kernels in every block to follow the 2024 paper.
+- The encoder returns native-resolution feature maps at 1/4, 1/8, 1/16, and 1/32 input resolution for a 224 x 224 input. This resolution schedule is a consequence of the documented stride choice, not an independently quoted paper specification.
+- The exact 2024 author implementation/configuration should be checked if it becomes available; these assumptions may need revision.
+
 ## Not implemented
-Stage 3 image encoder and all later modules remain out of scope until Stage 2 is reviewed and explicitly approved.
+Point-cloud input, point-cloud encoder, projection, feature fusion, AdaIN, embedding modules, MLP, graph deformation, decoder, and training remain out of scope.
