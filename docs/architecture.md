@@ -1,4 +1,4 @@
-# Architecture — Stages 1–4
+# Architecture — Stages 1–5
 
 ## Stage 1: RGB input
 Stage 1 accepts and validates a source RGB image. It performs no resizing, normalization, channel reordering, or tensor conversion.
@@ -77,5 +77,39 @@ Explicit assumptions because the paper does not give the sampling formula or num
 
 This is an engineering interpretation, not a claim that the paper specifies this exact distribution or depth range. Stage 4 ends at XYZ initialization; projection onto feature maps and point-specific feature extraction are later modules.
 
+## Stage 5: multiscale point-cloud encoder / feature fusion
+Interface:
+- PointCloudEncoder().forward(point_cloud, image_features, camera_intrinsics=None, image_size=(224,224))
+- encode_point_cloud(...) -> same four-scale output using a freshly initialized encoder.
+- Helpers: project_points, bilinear_sample_features, default_camera_intrinsics.
+
+Inputs:
+- point_cloud: float32 camera-frame XYZ tensor [B,N,3].
+- image_features: ordered Stage 3 tuple (block3, block4, block5, block6), with channels [64,128,256,512].
+- camera_intrinsics: optional [3,3] or [B,3,3] pinhole matrix.
+- image_size: source image (height,width).
+
+Paper-confirmed (Nguyen et al., 2024, Section III-B, Figure 2(b), Eqs. 1–3):
+1. Project each initial 3D point onto the corresponding image feature map using camera intrinsics.
+2. Bilinearly resample a point-specific local feature from the four neighboring feature-map pixels (Eq. 1).
+3. Compute a global feature using 2D-to-3D AdaIN, transferring channel-wise image-feature mean and standard deviation to point features (Eq. 2).
+4. Concatenate local and global features per point (Eq. 3), then apply FC layers to form the point features passed to the next scale.
+5. Process four image scales in coarse-to-fine channel order 64 -> 128 -> 256 -> 512.
+
+Implementation choices because the paper does not fully specify them:
+- XYZ is mapped to 64 dimensions by a two-layer Linear-ReLU projection to initialize point features.
+- Each embedding module uses a Linear-ReLU projection for incoming point features, then Linear-ReLU-Linear-ReLU after local/global concatenation.
+- Feature-map coordinate alignment uses half-pixel scaling from source-image pixels to feature-map pixels.
+- Bilinear sampling uses zero padding outside the feature map and align_corners=True.
+- AdaIN uses population standard deviation and epsilon 1e-5 for numerical stability.
+- When no camera matrix is passed, the same fallback intrinsics as Stage 4 are used (fx=fy=max(H,W), centered principal point).
+- The optional U-Net mask-prediction branch is not included in this core point-cloud encoder.
+
+Outputs:
+- Four point-feature tensors [B,N,64], [B,N,128], [B,N,256], [B,N,512].
+- No point deformation, GraphX, upsampling, final mesh, or training is implemented in this stage.
+
+These choices are explicitly documented assumptions, not claims that the paper specifies the exact FC widths/depths, feature-grid alignment convention, padding rule, or numeric camera matrix.
+
 ## Stage boundaries
-Stage 4 ends at random XYZ initialization. Point projection into feature maps, point-specific feature extraction, point-cloud encoder, global feature fusion, AdaIN, embedding modules, deformation, decoder, and training remain out of scope.
+Stage 5 ends at multiscale point-cloud feature encoding. Point deformation/GraphX, point-cloud upsampling, final reconstruction, optional mask prediction, and training remain out of scope.
