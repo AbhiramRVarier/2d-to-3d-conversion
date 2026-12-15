@@ -12,4 +12,8 @@ Status: committed but not yet executed in user's local environment or remote Git
 
 ## Stage 4
 Tests are in tests/test_random_point_cloud.py. They cover default count and tensor contract, deterministic seeds, distinct seeds, positive configurable depth, projection bounds and image-plane coverage, supplied camera intrinsics, custom point count/rectangular image size, convenience API, and invalid configuration.
-Status: added but not yet executed locally or in remote GitHub CI. The GitHub connector cannot execute pytest.
+Status: added but not yet executed locally or in remote GitHub CI.
+
+## Stage 5
+Tests are in tests/test_point_cloud_encoder.py. Coverage includes output tensor shapes/dtypes, pinhole projection, fallback intrinsics, bilinear sampling, gradient flow, custom intrinsics/non-square feature maps, convenience API, and invalid point-cloud/feature inputs.
+Status: committed but not yet executed locally or in remote GitHub CI. The GitHub connector cannot run pytest.
