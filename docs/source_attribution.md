@@ -1,4 +1,4 @@
-# Source Attribution — Stages 1–4
+# Source Attribution — Stages 1–5
 
 ## Primary paper
 Nguyen et al., “Single-Image 3-D Reconstruction: Rethinking Point Cloud Deformation,” IEEE TNNLS, vol. 35, no. 5, May 2024.
@@ -10,6 +10,16 @@ Section III-A, Figure 2 (PDF page 4 / journal page 6616): confirms a six-block V
 Section IV-A.1, Implementation Details (PDF page 7 / journal page 6619): says that at every training iteration a random point cloud is initialized so that, given fixed camera intrinsics, its projection covers the whole image plane. It specifies 250 or 2,000 initial points depending on whether the GraphX upsampling variant is used. The default model is PCDNetv2-URG, so 250 is selected here.
 
 The paper does not specify the random sampling distribution, depth interval, coordinate frame convention, or numeric camera intrinsic matrix in that passage. Uniform image-plane sampling, positive uniform depth sampling, and fallback intrinsics are engineering assumptions, not paper-derived facts.
+
+### Point-cloud encoder / feature fusion
+Section III-B, Figure 2(b), journal pages 6616–6617 (PDF pages 4–5), Eqs. (1)–(3):
+- Eq. (1): project the initial 3D points to each 2D feature map using camera intrinsics and bilinearly interpolate the four neighboring pixel features to get local point-specific features.
+- Eq. (2): apply 2D-to-3D AdaIN to point features, using spatial channel mean and standard deviation from the image feature map and point-set channel mean and standard deviation from the point features.
+- Eq. (3): concatenate local and global features, then use an FC layer to produce the input point feature for the next scale.
+- Apply this sequentially over four image feature maps in coarse-to-fine channel order 64, 128, 256, 512.
+- Figure 2(b) also shows an optional U-Net mask prediction branch; it is not included in the current core encoder module.
+
+The paper does not fully specify FC widths/depths, XYZ feature initialization, feature-map pixel-center alignment, out-of-bounds interpolation behavior, AdaIN epsilon, or numeric camera intrinsics. These are explicitly documented project choices in models/point_cloud_encoder.py, not paper-confirmed facts.
 
 ## Repositories inspected (no source code copied)
 
@@ -44,3 +54,11 @@ The paper does not specify the random sampling distribution, depth interval, coo
 - Uniform projected image-plane sampling and positive uniform depth sampling are implementation assumptions.
 - Default depth range [1.0,2.0] and fallback pinhole intrinsics fx=fy=max(H,W), principal point at image center are assumptions exposed as configuration.
 - No source code has been copied.
+
+## Stage 5 project choices
+- XYZ initialization: two Linear-ReLU layers mapping 3 -> 64 -> 64.
+- Per-scale feature projection: Linear-ReLU to align incoming point features with the current feature-map channel count.
+- Fusion MLP: concatenate local/global 2C features, then Linear-ReLU-Linear-ReLU to the next scale width.
+- Feature grid uses half-pixel coordinate scaling, grid_sample bilinear interpolation, zero padding, align_corners=True.
+- AdaIN uses population standard deviation and epsilon 1e-5.
+- These are engineering choices because the paper specifies the operations but not all numerical implementation details.
